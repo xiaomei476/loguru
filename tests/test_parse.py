@@ -1,5 +1,6 @@
 import builtins
 import io
+import os
 import pathlib
 import re
 from datetime import datetime
@@ -37,6 +38,15 @@ def test_parse_pathlib(tmp_path):
     file.write_text(TEXT)
     result, *_ = list(logger.parse(pathlib.Path(str(file)), r"(?P<r>Random)"))
     assert result == dict(r="Random")
+
+
+@pytest.mark.skipif(not hasattr(os, "PathLike"), reason="Requires the file system path protocol")
+def test_parse_pathlike(tmp_path):
+    file = tmp_path / "test.log"
+    file.write_text("123")
+    with os.scandir(str(tmp_path)) as entries:
+        result = list(logger.parse(next(entries), r"(?P<num>\d+)"))
+    assert result == [dict(num="123")]
 
 
 def test_parse_file_written_with_default_encoding(tmp_path, monkeypatch):

@@ -127,10 +127,12 @@ from ._simple_sinks import AsyncSink, CallableSink, StandardSink, StreamSink
 if sys.version_info >= (3, 6):
     from collections.abc import AsyncGenerator
     from inspect import isasyncgenfunction
-    from os import PathLike
+    from os import PathLike, fsdecode
 
 else:
     from pathlib import PurePath as PathLike
+
+    fsdecode = str
 
     def isasyncgenfunction(func):
         return False
@@ -858,7 +860,7 @@ class Logger:
             colorize = False
 
         if isinstance(sink, (str, PathLike)):
-            path = sink
+            path = fsdecode(sink)
             name = "'%s'" % path
 
             if colorize is None:
@@ -1996,7 +1998,7 @@ class Logger:
 
             @contextlib.contextmanager
             def opener():
-                with open(str(file), encoding="utf8") as fileobj:
+                with open(fsdecode(file), encoding="utf8") as fileobj:
                     yield fileobj
 
         elif hasattr(file, "read") and callable(file.read):

@@ -63,6 +63,16 @@ def test_file_path_sink(rep, path_type, tmp_path):
     assert file.read_text() == expected * rep
 
 
+@pytest.mark.skipif(not hasattr(os, "PathLike"), reason="Requires the file system path protocol")
+def test_file_pathlike_sink(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    file = tmp_path / "test.log"
+    file.touch()
+    with os.scandir(str(tmp_path)) as entries:
+        log(next(entries))
+    assert file.read_text() == expected
+
+
 @repetitions
 def test_file_opened_sink(rep, tmp_path):
     file = tmp_path / "test.log"
