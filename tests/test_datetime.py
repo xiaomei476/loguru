@@ -216,6 +216,15 @@ def test_formatting_timezone_offset_down_to_the_second(
         assert result == expected + "\n"
 
 
+@pytest.mark.skipif(sys.version_info < (3, 7), reason="Offset must be a whole number of minutes")
+@pytest.mark.parametrize(("offset", "expected"), [(0.5, "-250000"), (-0.5, "750000")])
+def test_microsecond_timestamp_with_fractional_offset(writer, freeze_time, offset, expected):
+    with freeze_time("1970-01-01 00:00:00.250000", ("ABC", offset)):
+        logger.add(writer, format="{time:x} {time:x!UTC}")
+        logger.info("Test")
+        assert writer.read() == "%s %s\n" % (expected, expected)
+
+
 def test_locale_formatting(writer, freeze_time):
     dt = datetime.datetime(2011, 1, 1, 22, 22, 22, 0)
     with freeze_time(dt):

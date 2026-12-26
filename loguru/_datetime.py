@@ -11,6 +11,17 @@ tokens = r"H{1,2}|h{1,2}|m{1,2}|s{1,2}|S+|YYYY|YY|M{1,4}|D{1,4}|Z{1,2}|zz|A|X|x|
 pattern = re.compile(r"(?:{0})|\[(?:{0}|!UTC|)\]".format(tokens))
 
 
+_epoch = datetime_(1970, 1, 1, tzinfo=timezone.utc)
+_microsecond = timedelta(microseconds=1)
+
+
+def _timestamp_microseconds(dt):
+    if dt.tzinfo is None:
+        return floor(dt.timestamp()) * 1000000 + dt.microsecond
+    # The UTC offset may itself include microseconds.
+    return (dt - _epoch) // _microsecond
+
+
 def _builtin_datetime_formatter(is_utc, format_string, dt):
     if is_utc:
         dt = dt.astimezone(timezone.utc)
@@ -143,7 +154,7 @@ def _compile_format(spec):
         "ZZ": ("%s", lambda t, dt: _format_timezone(dt, sep="")),
         "zz": ("%s", lambda t, dt: (dt.tzinfo or timezone.utc).tzname(dt) or ""),
         "X": ("%d", lambda t, dt: floor(dt.timestamp())),
-        "x": ("%d", lambda t, dt: floor(dt.timestamp()) * 1000000 + dt.microsecond),
+        "x": ("%d", lambda t, dt: _timestamp_microseconds(dt)),
     }
 
     format_string = ""
